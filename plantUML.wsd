@@ -1,0 +1,207 @@
+@startuml DSL_Language_AST
+skinparam classAttributeIconSize 0
+
+' --- Élément racine ---
+class Program
+Program "1" *-- "1..*" FunctionDecl : functions
+
+
+
+' --- Concepts structurants ---
+class FunctionDecl {
+  name : String
+}
+FunctionDecl "1" *-- "0..*" Instruction : instructions
+FunctionDecl "1" *-- "0..*" Argument : arguments
+FunctionDecl "1" *-- "1" ReturnType : returnType
+
+class Argument
+Argument --|> Variable
+
+abstract class Variable {
+  name : String
+}
+Variable "1" *-- "1" Type : type
+
+
+
+' --- Instruction ---
+abstract class Instruction
+
+class Assign
+Assign --|> Instruction
+Assign "0..*" --> "1" Variable : target
+Assign "1" *-- "1" Expression : value 
+
+class Return
+Return --|> Instruction
+Return "1" *-- "0..1" Expression : value
+
+class While
+While --|> Instruction
+While "1" *-- "1" Expression : condition
+While "1" *-- "0..*" Instruction : instructions
+
+class If
+If --|> Instruction
+If "1" *-- "1" Expression : condition
+If "1" *-- "0..*" Instruction : thenInstructions
+If "1" *-- "0..*" Instruction : elseInstructions
+
+class VarDecl
+VarDecl --|> Instruction
+VarDecl --|> Variable
+VarDecl "1" *-- "0..1" Expression : value
+
+
+
+' --- Expression ---
+abstract class Expression
+
+class UnOp {
+  operator : UOp
+}
+UnOp --|> Expression
+UnOp "1" *-- "1" Expression : expression
+
+class BinOp {
+  operator : BOp
+}
+BinOp --|> Expression
+BinOp "1" *-- "1" Expression : leftExpression
+BinOp "1" *-- "1" Expression : rightExpression
+
+class FunctionCall
+FunctionCall --|> Expression
+FunctionCall --|> Instruction
+FunctionCall "0..*" --> "1" FunctionDecl : target
+FunctionCall "1" *-- "0..*" Expression : arguments
+
+class Identifier
+Identifier "0..*" --> "1" Variable : target
+Identifier --|> Expression
+
+abstract class Literal
+Literal --|> Expression
+
+class IntLiteral {
+  value : Integer
+}
+IntLiteral --|> Literal
+
+class FloatLiteral {
+  value : Float
+}
+FloatLiteral --|> Literal
+
+class BooleanLiteral {
+  value : Boolean
+}
+BooleanLiteral --|> Literal
+
+abstract class UnitConversion
+UnitConversion --|> Expression
+UnitConversion "1" *-- "1" Expression : value
+
+class TimeUnitConversion {
+  unit : TimeUnit
+}
+TimeUnitConversion --|> UnitConversion
+
+class DistanceUnitConversion {
+  unit : DistanceUnit
+}
+DistanceUnitConversion --|> UnitConversion
+
+
+' --- Actions ---
+abstract class Action
+Action --|> Instruction
+
+abstract class Move
+Move --|> Action
+Move "1" *-- "1" Expression : distance
+
+class Forward
+Forward --|> Move
+class Backward
+Backward --|> Move
+class Left
+Left --|> Move
+class Right
+Right --|> Move
+
+class Rotate
+Rotate --|> Action
+Rotate "1" *-- "1" Expression : degrees
+
+class SetSpeed
+SetSpeed --|> Action
+SetSpeed "1" *-- "1" Expression : speed
+
+' --- Capteurs ---
+abstract class Sensor
+Sensor --|> Expression
+
+class DistanceSensor
+DistanceSensor --|> Sensor
+
+class TimeSensor
+TimeSensor --|> Sensor
+
+
+' --- Type ---
+abstract class ReturnType
+abstract class Type
+Type --|> ReturnType
+
+class VoidType
+VoidType --|> ReturnType
+
+abstract class NumberType
+NumberType --|> Type
+
+class IntType
+IntType --|> NumberType
+
+class FloatType
+FloatType --|> NumberType
+
+class BooleanType
+BooleanType --|> Type
+
+enum DistanceUnit {
+  Cm
+  Mm
+}
+
+enum TimeUnit {
+  Ms
+  S
+}
+
+enum UOp {
+  Not
+  USub
+}
+
+enum BOp {
+  Add
+  Sub
+  Mult
+  Div
+  Mod
+  Pow
+
+  And
+  Or
+
+  Eq
+  NotEq
+  Lt
+  LtE
+  Gt
+  GtE
+}
+
+@enduml
