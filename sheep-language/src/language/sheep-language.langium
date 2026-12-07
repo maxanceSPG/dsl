@@ -1,22 +1,22 @@
 grammar SheepLanguage
 
+import './types'
+
 // --- Élément racine ---
-entry Program:
+entry Program returns Program:
     functions+=FunctionDecl+;
 
 // --- Concepts structurants ---
-FunctionDecl:
+FunctionDecl returns FunctionDecl:
     'def' name=ID '(' (arguments+=Argument (',' arguments+=Argument)*)? ')' ':' returnType=ReturnType '{'
         instructions+=Instruction*
     '}';
 
-Argument:
+Argument returns Argument:
     name=ID ':' type=Type;
 
-type Variable = Argument | VarDecl;
-
 // --- Instructions ---
-Instruction:
+Instruction returns Instruction:
     VarDecl
     | Assign
     | Return
@@ -25,21 +25,21 @@ Instruction:
     | FunctionCall
     | Action;
 
-VarDecl:
+VarDecl returns VarDecl:
     'var' name=ID ':' type=Type ('=' value=Expression)?;
 
-Assign:
+Assign returns Assign:
     target=[Variable:ID] '=' value=Expression;
 
-Return:
+Return returns Return:
     'return' value=Expression?;
 
-While:
+While returns While:
     'while' '(' condition=Expression ')' '{'
         instructions+=Instruction*
     '}';
 
-If:
+If returns If:
     'if' '(' condition=Expression ')' '{'
         thenInstructions+=Instruction*
     '}' ('else' '{'
@@ -47,156 +47,133 @@ If:
     '}')?;
 
 // --- Actions ---
-Action:
+Action returns Action:
     Move | Rotate | SetSpeed;
 
-Move:
+Move returns Move:
     Forward | Backward | Left | Right;
 
-Forward:
+Forward returns Forward:
     'forward' distance=Expression;
 
-Backward:
+Backward returns Backward:
     'backward' distance=Expression;
 
-Left:
+Left returns Left:
     'left' distance=Expression;
 
-Right:
+Right returns Right:
     'right' distance=Expression;
 
-Rotate:
+Rotate returns Rotate:
     'rotate' degrees=Expression;
 
-SetSpeed:
+SetSpeed returns SetSpeed:
     'setSpeed' speed=Expression;
 
 // --- Expressions (avec priorités d'opérateurs) ---
-Expression:
+Expression returns Expression:
     OrExpression;
 
-OrExpression infers Expression:
-    AndExpression ({infer BinOp.leftExpression=current} operator=OrOp rightExpression=AndExpression)*;
+OrExpression returns Expression:
+    AndExpression ({BinOp.leftExpression=current} operator='||' rightExpression=AndExpression)*;
 
-AndExpression infers Expression:
-    EqualityExpression ({infer BinOp.leftExpression=current} operator=AndOp rightExpression=EqualityExpression)*;
+AndExpression returns Expression:
+    EqualityExpression ({BinOp.leftExpression=current} operator='&&' rightExpression=EqualityExpression)*;
 
-EqualityExpression infers Expression:
-    ComparisonExpression ({infer BinOp.leftExpression=current} operator=EqOp rightExpression=ComparisonExpression)*;
+EqualityExpression returns Expression:
+    ComparisonExpression ({BinOp.leftExpression=current} operator=('==' | '!=') rightExpression=ComparisonExpression)*;
 
-ComparisonExpression infers Expression:
-    AdditiveExpression ({infer BinOp.leftExpression=current} operator=CompOp rightExpression=AdditiveExpression)*;
+ComparisonExpression returns Expression:
+    AdditiveExpression ({BinOp.leftExpression=current} operator=('<' | '<=' | '>' | '>=') rightExpression=AdditiveExpression)*;
 
-AdditiveExpression infers Expression:
-    MultiplicativeExpression ({infer BinOp.leftExpression=current} operator=AddOp rightExpression=MultiplicativeExpression)*;
+AdditiveExpression returns Expression:
+    MultiplicativeExpression ({BinOp.leftExpression=current} operator=('+' | '-') rightExpression=MultiplicativeExpression)*;
 
-MultiplicativeExpression infers Expression:
-    PowerExpression ({infer BinOp.leftExpression=current} operator=MultOp rightExpression=PowerExpression)*;
+MultiplicativeExpression returns Expression:
+    PowerExpression ({BinOp.leftExpression=current} operator=('*' | '/' | '%') rightExpression=PowerExpression)*;
 
-PowerExpression infers Expression:
-    UnaryExpression ({infer BinOp.leftExpression=current} operator=PowOp rightExpression=UnaryExpression)*;
+PowerExpression returns Expression:
+    UnaryExpression ({BinOp.leftExpression=current} operator='^' rightExpression=UnaryExpression)*;
 
-UnaryExpression infers Expression:
+UnaryExpression returns Expression:
     UnOp | PostfixExpression;
 
-UnOp:
+UnOp returns UnOp:
     operator=UOp expression=UnaryExpression;
 
-PostfixExpression infers Expression:
+PostfixExpression returns Expression:
     PrimaryExpression (
-        {infer TimeUnitConversion.value=current} unit=TimeUnit
-        | {infer DistanceUnitConversion.value=current} unit=DistanceUnit
+        {TimeUnitConversion.value=current} unit=TimeUnit
+        | {DistanceUnitConversion.value=current} unit=DistanceUnit
     )?;
 
-type UnitConversion = TimeUnitConversion | DistanceUnitConversion;
-
-PrimaryExpression infers Expression:
+PrimaryExpression returns Expression:
     '(' Expression ')'
     | FunctionCall
     | Identifier
     | Literal
     | Sensor;
 
-FunctionCall:
+FunctionCall returns FunctionCall:
     target=[FunctionDecl:ID] '(' (arguments+=Expression (',' arguments+=Expression)*)? ')';
 
-Identifier:
+Identifier returns Identifier:
     target=[Variable:ID];
 
-Literal:
+Literal returns Literal:
     FloatLiteral | IntLiteral | BooleanLiteral;
 
-IntLiteral:
+IntLiteral returns IntLiteral:
     value=INT;
 
-FloatLiteral:
+FloatLiteral returns FloatLiteral:
     value=FLOAT;
 
-BooleanLiteral:
+BooleanLiteral returns BooleanLiteral:
     value=BOOLEAN;
 
 // --- Capteurs ---
-Sensor:
+Sensor returns Sensor:
     DistanceSensor | TimeSensor;
 
-DistanceSensor:
-    {infer DistanceSensor} 'distanceSensor';
+DistanceSensor returns DistanceSensor:
+    {DistanceSensor} 'distanceSensor';
 
-TimeSensor:
-    {infer TimeSensor} 'timeSensor';
+TimeSensor returns TimeSensor:
+    {TimeSensor} 'timeSensor';
 
 // --- Types ---
-ReturnType:
+ReturnType returns ReturnType:
     Type | VoidType;
 
-VoidType:
-    {infer VoidType} 'void';
+VoidType returns VoidType:
+    {VoidType} 'void';
 
-Type:
+Type returns Type:
     NumberType | BooleanType;
 
-NumberType:
+NumberType returns NumberType:
     IntType | FloatType;
 
-IntType:
-    {infer IntType} 'int';
+IntType returns IntType:
+    {IntType} 'int';
 
-FloatType:
-    {infer FloatType} 'float';
+FloatType returns FloatType:
+    {FloatType} 'float';
 
-BooleanType:
-    {infer BooleanType} 'bool';
+BooleanType returns BooleanType:
+    {BooleanType} 'bool';
 
 // --- Enums / Opérateurs ---
-DistanceUnit returns string:
+DistanceUnit returns DistanceUnit:
     'cm' | 'mm';
 
-TimeUnit returns string:
+TimeUnit returns TimeUnit:
     'ms' | 's';
 
-UOp returns string:
+UOp returns UOp:
     '!' | '-';
-
-OrOp returns string:
-    '||';
-
-AndOp returns string:
-    '&&';
-
-EqOp returns string:
-    '==' | '!=';
-
-CompOp returns string:
-    '<' | '<=' | '>' | '>=';
-
-AddOp returns string:
-    '+' | '-';
-
-MultOp returns string:
-    '*' | '/' | '%';
-
-PowOp returns string:
-    '^';
 
 // --- Terminaux ---
 BOOLEAN returns boolean:
