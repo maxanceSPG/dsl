@@ -1,0 +1,15 @@
+{
+    "projectName": "SheepLanguage",
+    "languages": [{
+        "id": "sheep-language",
+        "grammar": "src/language/sheep-language.langium",
+        "fileExtensions": [".shl"],
+        "textMate": {
+            "out": "syntaxes/sheep-language.tmLanguage.json"
+        },
+        "monarch": {
+            "out": "src/syntaxes/sheep-language.monarch.ts"
+        }
+    }],
+    "out": "src/language/generated"
+}
