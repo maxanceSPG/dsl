@@ -53,22 +53,22 @@ Move returns Move:
     Forward | Backward | Left | Right;
 
 Forward returns Forward:
-    'Forward' distance=Expression;
+    'Forward' distance=PostfixExpression;
 
 Backward returns Backward:
-    'Backward' distance=Expression;
+    'Backward' distance=PostfixExpression;
 
 Left returns Left:
-    'Left' distance=Expression;
+    'Left' distance=PostfixExpression;
 
 Right returns Right:
-    'Right' distance=Expression;
+    'Right' distance=PostfixExpression;
 
 Rotate returns Rotate:
     'Clock' degrees=Expression;
 
 SetSpeed returns SetSpeed:
-    'setSpeed' speed=Expression;
+    'setSpeed' '(' speed=PostfixExpression ')';
 
 // --- Expressions (avec priorités d'opérateurs) ---
 Expression returns Expression:
@@ -96,7 +96,7 @@ PowerExpression returns Expression:
     UnaryExpression ({BinOp.leftExpression=current} operator='^' rightExpression=UnaryExpression)*;
 
 UnaryExpression returns Expression:
-    UnOp | PostfixExpression;
+    UnOp | PrimaryExpression;
 
 UnOp returns UnOp:
     operator=UOp expression=UnaryExpression;

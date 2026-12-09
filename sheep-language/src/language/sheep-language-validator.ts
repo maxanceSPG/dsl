@@ -48,10 +48,18 @@ export function registerValidationChecks(services: SheepLanguageServices) {
  */
 export class SheepLanguageValidator {
   checkContainsMainFunction(program: Program, accept: ValidationAcceptor) {
-    if (!program.functions.find((f) => f.name === "main")) {
+    const mainFunc = program.functions.find((f) => f.name === "main")
+    if (!mainFunc) {
       accept("error", "Program must contain a main function.", {
         node: program,
         property: "functions",
+      });
+      return;
+    }
+    if (mainFunc.arguments.length > 0) {
+      accept("error", "Main function must not have any arguments.", {
+        node: mainFunc,
+        property: "arguments",
       });
     }
   }

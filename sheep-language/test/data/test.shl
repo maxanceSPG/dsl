@@ -2,9 +2,10 @@
 def void main () {
     setSpeed(200 in mm) // distance par seconde (ici 200 mm/s)
     var float time = getTimestamp()
-    loop time < 60000
+    if (time && 60000) 
     {
-        var float dist = getDistance() in cm
+        var float test = 3.0
+        var float dist = test + getDistance()
         Forward (dist - 25) in cm
         Clock 90
         time = getTimestamp()
@@ -17,19 +18,20 @@ def void square (int side) {
     var int count = 0
     loop count < 4 {
         Forward side in cm
-        Clock 90
+        Clock -90
         count = count + 1
     }
 }
 
+
 /* Constructions restantes de la grammaire :
    if / else, return, bool, float, unaire, priorités, unités de temps */
 def bool isClose (float limit) {
-    var float d = getDistance() in mm
+    var float d = getDistance()
     var bool close = d <= limit && !(d == 0)
     if (close || -d > 2 * 3 + 1) {
         Backward 10 in cm
-        Left 5 in mm
+        Left true in mm
     } else if (d > 100) {
         Right 2.5 in cm
     } else if (d > 50) {
@@ -37,7 +39,7 @@ def bool isClose (float limit) {
     } else {
         Forward 1 in cm
     }
-    var int wait = 2 in s
+    var int wait = 2
     return close
 }
 
