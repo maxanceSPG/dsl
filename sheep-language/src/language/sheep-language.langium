@@ -8,12 +8,12 @@ entry Program returns Program:
 
 // --- Concepts structurants ---
 FunctionDecl returns FunctionDecl:
-    'def' name=ID '(' (arguments+=Argument (',' arguments+=Argument)*)? ')' ':' returnType=ReturnType '{'
+    'def' returnType=ReturnType name=ID '(' (arguments+=Argument (',' arguments+=Argument)*)? ')' '{'
         instructions+=Instruction*
     '}';
 
 Argument returns Argument:
-    name=ID ':' type=Type;
+    type=Type name=ID;
 
 // --- Instructions ---
 Instruction returns Instruction:
@@ -26,7 +26,7 @@ Instruction returns Instruction:
     | Action;
 
 VarDecl returns VarDecl:
-    'var' name=ID ':' type=Type ('=' value=Expression)?;
+    'var' type=Type name=ID ('=' value=Expression)?;
 
 Assign returns Assign:
     target=[Variable:ID] '=' value=Expression;
@@ -35,16 +35,15 @@ Return returns Return:
     'return' value=Expression?;
 
 While returns While:
-    'while' '(' condition=Expression ')' '{'
+    'loop' condition=Expression '{'
         instructions+=Instruction*
     '}';
 
 If returns If:
-    'if' '(' condition=Expression ')' '{'
+    'if' condition=Expression '{'
         thenInstructions+=Instruction*
-    '}' ('else' '{'
-        elseInstructions+=Instruction*
-    '}')?;
+    '}' ('else' (elseInstructions+=If 
+        | '{' elseInstructions+=Instruction* '}'))?;
 
 // --- Actions ---
 Action returns Action:
@@ -54,19 +53,19 @@ Move returns Move:
     Forward | Backward | Left | Right;
 
 Forward returns Forward:
-    'forward' distance=Expression;
+    'Forward' distance=Expression;
 
 Backward returns Backward:
-    'backward' distance=Expression;
+    'Backward' distance=Expression;
 
 Left returns Left:
-    'left' distance=Expression;
+    'Left' distance=Expression;
 
 Right returns Right:
-    'right' distance=Expression;
+    'Right' distance=Expression;
 
 Rotate returns Rotate:
-    'rotate' degrees=Expression;
+    'Clock' degrees=Expression;
 
 SetSpeed returns SetSpeed:
     'setSpeed' speed=Expression;
@@ -104,8 +103,8 @@ UnOp returns UnOp:
 
 PostfixExpression returns Expression:
     PrimaryExpression (
-        {TimeUnitConversion.value=current} unit=TimeUnit
-        | {DistanceUnitConversion.value=current} unit=DistanceUnit
+        {TimeUnitConversion.value=current} 'in' unit=TimeUnit
+        | {DistanceUnitConversion.value=current} 'in' unit=DistanceUnit
     )?;
 
 PrimaryExpression returns Expression:
@@ -138,10 +137,10 @@ Sensor returns Sensor:
     DistanceSensor | TimeSensor;
 
 DistanceSensor returns DistanceSensor:
-    {DistanceSensor} 'distanceSensor';
+    {DistanceSensor} 'getDistance()';
 
 TimeSensor returns TimeSensor:
-    {TimeSensor} 'timeSensor';
+    {TimeSensor} 'getTimestamp()';
 
 // --- Types ---
 ReturnType returns ReturnType:
