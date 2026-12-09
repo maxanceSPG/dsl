@@ -1,0 +1,43 @@
+// Exemple 2 de l'énoncé (adapté à la syntaxe actuelle)
+def void main () {
+    setSpeed(200 in mm) // distance par seconde (ici 200 mm/s)
+    var float time = getTimestamp()
+    loop time < 60000
+    {
+        var float dist = getDistance() in cm
+        Forward (dist - 25) in cm
+        Clock 90
+        time = getTimestamp()
+    }
+    square(30)
+}
+
+// Exemple 1 de l'énoncé : fonction avec argument
+def void square (int side) {
+    var int count = 0
+    loop count < 4 {
+        Forward side in cm
+        Clock 90
+        count = count + 1
+    }
+}
+
+/* Constructions restantes de la grammaire :
+   if / else, return, bool, float, unaire, priorités, unités de temps */
+def bool isClose (float limit) {
+    var float d = getDistance() in mm
+    var bool close = d <= limit && !(d == 0)
+    if (close || -d > 2 * 3 + 1) {
+        Backward 10 in cm
+        Left 5 in mm
+    } else if (d > 100) {
+        Right 2.5 in cm
+    } else if (d > 50) {
+        Clock 45
+    } else {
+        Forward 1 in cm
+    }
+    var int wait = 2 in s
+    return close
+}
+

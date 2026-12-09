@@ -3,15 +3,15 @@ import { EmptyFileSystem, type LangiumDocument } from "langium";
 import { expandToString as s } from "langium/generate";
 import { parseHelper } from "langium/test";
 import { createSheepLanguageServices } from "../../src/language/sheep-language-module.js";
-import { Model, isModel } from "../../src/language/generated/ast.js";
+import { Program, isProgram } from "../../src/language/generated/ast.js";
 
 let services: ReturnType<typeof createSheepLanguageServices>;
-let parse:    ReturnType<typeof parseHelper<Model>>;
-let document: LangiumDocument<Model> | undefined;
+let parse:    ReturnType<typeof parseHelper<Program>>;
+let document: LangiumDocument<Program> | undefined;
 
 beforeAll(async () => {
     services = createSheepLanguageServices(EmptyFileSystem);
-    parse = parseHelper<Model>(services.SheepLanguage);
+    parse = parseHelper<Program>(services.SheepLanguage);
 
     // activate the following if your linking test requires elements from a built-in library, for example
     // await services.shared.workspace.WorkspaceManager.initializeWorkspace([]);
@@ -21,8 +21,10 @@ describe('Parsing tests', () => {
 
     test('parse simple model', async () => {
         document = await parse(`
-            person Langium
-            Hello Langium!
+            def void main () {
+                var int count = 0
+                Forward count in cm
+            }
         `);
 
         // check for absensce of parser errors the classic way:
@@ -35,16 +37,16 @@ describe('Parsing tests', () => {
             // prior to the tagged template expression we check for validity of the parsed document object
             //  by means of the reusable function 'checkDocumentValid()' to sort out (critical) typos first;
             checkDocumentValid(document) || s`
-                Persons:
-                  ${document.parseResult.value?.persons?.map(p => p.name)?.join('\n  ')}
-                Greetings to:
-                  ${document.parseResult.value?.greetings?.map(g => g.person.$refText)?.join('\n  ')}
+                Functions:
+                  ${document.parseResult.value?.functions?.map(f => f.name)?.join('\n  ')}
+                Instructions:
+                  ${document.parseResult.value?.functions?.[0]?.instructions?.map(i => i.$type)?.join(', ')}
             `
         ).toBe(s`
-            Persons:
-              Langium
-            Greetings to:
-              Langium
+            Functions:
+              main
+            Instructions:
+              VarDecl, Forward
         `);
     });
 });
@@ -55,6 +57,6 @@ function checkDocumentValid(document: LangiumDocument): string | undefined {
           ${document.parseResult.parserErrors.map(e => e.message).join('\n  ')}
     `
         || document.parseResult.value === undefined && `ParseResult is 'undefined'.`
-        || !isModel(document.parseResult.value) && `Root AST object is a ${document.parseResult.value.$type}, expected a '${Model}'.`
+        || !isProgram(document.parseResult.value) && `Root AST object is a ${document.parseResult.value.$type}, expected a '${Program}'.`
         || undefined;
 }

@@ -3,15 +3,15 @@ import { EmptyFileSystem, type LangiumDocument } from "langium";
 import { expandToString as s } from "langium/generate";
 import { clearDocuments, parseHelper } from "langium/test";
 import { createSheepLanguageServices } from "../../src/language/sheep-language-module.js";
-import { Model, isModel } from "../../src/language/generated/ast.js";
+import { Program, isAssign, isProgram } from "../../src/language/generated/ast.js";
 
 let services: ReturnType<typeof createSheepLanguageServices>;
-let parse:    ReturnType<typeof parseHelper<Model>>;
-let document: LangiumDocument<Model> | undefined;
+let parse:    ReturnType<typeof parseHelper<Program>>;
+let document: LangiumDocument<Program> | undefined;
 
 beforeAll(async () => {
     services = createSheepLanguageServices(EmptyFileSystem);
-    parse = parseHelper<Model>(services.SheepLanguage);
+    parse = parseHelper<Program>(services.SheepLanguage);
 
     // activate the following if your linking test requires elements from a built-in library, for example
     // await services.shared.workspace.WorkspaceManager.initializeWorkspace([]);
@@ -23,10 +23,12 @@ afterEach(async () => {
 
 describe('Linking tests', () => {
 
-    test('linking of greetings', async () => {
+    test('linking of variables', async () => {
         document = await parse(`
-            person Langium
-            Hello Langium!
+            def void main () {
+                var int count = 0
+                count = 1
+            }
         `);
 
         expect(
@@ -35,9 +37,9 @@ describe('Linking tests', () => {
             // and then evaluate the cross references we're interested in by checking
             //  the referenced AST element as well as for a potential error message;
             checkDocumentValid(document)
-                || document.parseResult.value.greetings.map(g => g.person.ref?.name || g.person.error?.message).join('\n')
+                || document.parseResult.value.functions[0].instructions.filter(isAssign).map(a => a.target.ref?.name || a.target.error?.message).join('\n')
         ).toBe(s`
-            Langium
+            count
         `);
     });
 });
@@ -48,6 +50,6 @@ function checkDocumentValid(document: LangiumDocument): string | undefined {
           ${document.parseResult.parserErrors.map(e => e.message).join('\n  ')}
     `
         || document.parseResult.value === undefined && `ParseResult is 'undefined'.`
-        || !isModel(document.parseResult.value) && `Root AST object is a ${document.parseResult.value.$type}, expected a '${Model}'.`
+        || !isProgram(document.parseResult.value) && `Root AST object is a ${document.parseResult.value.$type}, expected a '${Program}'.`
         || undefined;
 }

@@ -4,15 +4,15 @@ import { expandToString as s } from "langium/generate";
 import { parseHelper } from "langium/test";
 import type { Diagnostic } from "vscode-languageserver-types";
 import { createSheepLanguageServices } from "../../src/language/sheep-language-module.js";
-import { Model, isModel } from "../../src/language/generated/ast.js";
+import { Program, isProgram } from "../../src/language/generated/ast.js";
 
 let services: ReturnType<typeof createSheepLanguageServices>;
-let parse:    ReturnType<typeof parseHelper<Model>>;
-let document: LangiumDocument<Model> | undefined;
+let parse:    ReturnType<typeof parseHelper<Program>>;
+let document: LangiumDocument<Program> | undefined;
 
 beforeAll(async () => {
     services = createSheepLanguageServices(EmptyFileSystem);
-    const doParse = parseHelper<Model>(services.SheepLanguage);
+    const doParse = parseHelper<Program>(services.SheepLanguage);
     parse = (input: string) => doParse(input, { validation: true });
 
     // activate the following if your linking test requires elements from a built-in library, for example
@@ -20,10 +20,12 @@ beforeAll(async () => {
 });
 
 describe('Validating', () => {
-  
+
     test('check no errors', async () => {
         document = await parse(`
-            person Langium
+            def void main () {
+                Clock 90
+            }
         `);
 
         expect(
@@ -35,18 +37,18 @@ describe('Validating', () => {
         ).toHaveLength(0);
     });
 
-    test('check capital letter validation', async () => {
+    test('check main function validation', async () => {
         document = await parse(`
-            person langium
+            def void square () {
+                Clock 90
+            }
         `);
 
         expect(
             checkDocumentValid(document) || document?.diagnostics?.map(diagnosticToString)?.join('\n')
         ).toEqual(
             // 'expect.stringContaining()' makes our test robust against future additions of further validation rules
-            expect.stringContaining(s`
-                [1:19..1:26]: Person name should start with a capital.
-            `)
+            expect.stringContaining('Program has no main function defined.')
         );
     });
 });
@@ -57,7 +59,7 @@ function checkDocumentValid(document: LangiumDocument): string | undefined {
           ${document.parseResult.parserErrors.map(e => e.message).join('\n  ')}
     `
         || document.parseResult.value === undefined && `ParseResult is 'undefined'.`
-        || !isModel(document.parseResult.value) && `Root AST object is a ${document.parseResult.value.$type}, expected a '${Model}'.`
+        || !isProgram(document.parseResult.value) && `Root AST object is a ${document.parseResult.value.$type}, expected a '${Program}'.`
         || undefined;
 }
 

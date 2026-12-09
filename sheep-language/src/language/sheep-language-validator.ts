@@ -20,6 +20,8 @@ import {
   Program,
   SheepLanguageAstType,
   ReturnType,
+  Assign,
+  VarDecl,
 } from "./generated/ast.js";
 import type { SheepLanguageServices } from "./sheep-language-module.js";
 
@@ -34,7 +36,9 @@ export function registerValidationChecks(services: SheepLanguageServices) {
       validator.checkContainsMainFunction,
       validator.checkNotSameFunctionName,
     ],
-    FunctionCall: [validator.checkAgumentsCount],
+    FunctionCall: [validator.checkFunctionCall],
+    Assign: [validator.checkTypeAssign],
+    VarDecl: [validator.checkTypeVarDecl],
   };
   registry.register(checks, validator);
 }
@@ -65,7 +69,7 @@ export class SheepLanguageValidator {
     }
   }
 
-  checkAgumentsCount(call: FunctionCall, accept: ValidationAcceptor) {
+  checkFunctionCall(call: FunctionCall, accept: ValidationAcceptor) {
     const targetFunc = call.target.ref;
     if (!targetFunc) {
       return; // Si la référence n'est pas résolue, Langium signale déjà une erreur de linking
@@ -100,6 +104,48 @@ export class SheepLanguageValidator {
           },
         );
       }
+    }
+  }
+
+  checkTypeAssign(assign: Assign, accept: ValidationAcceptor) {
+    const targetAssign = assign.target.ref;
+    if(!targetAssign) {
+      return;
+    }
+
+    const expectedType = getTypeName(targetAssign.type);
+    const actualType = inferType(assign.value);
+
+    if (expectedType !== actualType) {
+      accept(
+        "error",
+        `Variable '${targetAssign.name}' expects type '${expectedType}', but got '${actualType}'.`,
+        {
+          node: assign,
+          property: "target",
+        },
+      );
+    }
+  }
+
+  checkTypeVarDecl(varDecl: VarDecl, accept: ValidationAcceptor) {
+
+    if(!varDecl.value) {
+      return;
+    }
+
+    const expectedType = getTypeName(varDecl.type);
+    const actualType = inferType(varDecl.value);
+
+    if (expectedType !== actualType) {
+      accept(
+        "error",
+        `Variable '${varDecl.name}' expects type '${expectedType}', but got '${actualType}'.`,
+        {
+          node: varDecl,
+          property: "name",
+        },
+      );
     }
   }
 }
