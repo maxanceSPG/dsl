@@ -73,6 +73,36 @@ describe('Validating', () => {
             expect.stringContaining("Argument names must be unique ('a').")
         );
     });
+
+    test('check duplicate variable declarations in the same block', async () => {
+        document = await parse(`
+            def void f (int arg) {
+                var int arg = 1
+                var int x = 1
+                var int x = 2
+                if (true) {
+                    var int y = 1
+                    var int y = 2
+                } else {
+                    var int y = 3
+                }
+                loop false {
+                    var int z = 1
+                    var int z = 2
+                }
+            }
+            def void main () {
+                f(1)
+            }
+        `);
+
+        const messages = (document.diagnostics ?? []).map((d) => d.message);
+        expect(messages).toContain("Variable 'arg' is already declared in this block.");
+        expect(messages).toContain("Variable 'x' is already declared in this block.");
+        expect(messages).toContain("Variable 'y' is already declared in this block.");
+        expect(messages).toContain("Variable 'z' is already declared in this block.");
+        expect(messages).toHaveLength(4);
+    });
 });
 
 function checkDocumentValid(document: LangiumDocument): string | undefined {
