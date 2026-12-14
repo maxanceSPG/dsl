@@ -2,6 +2,7 @@ import { type Module, inject } from 'langium';
 import { createDefaultModule, createDefaultSharedModule, type DefaultSharedModuleContext, type LangiumServices, type LangiumSharedServices, type PartialLangiumServices } from 'langium/lsp';
 import { SheepLanguageGeneratedModule, SheepLanguageGeneratedSharedModule } from './generated/module.js';
 import { SheepLanguageValidator, registerValidationChecks } from './sheep-language-validator.js';
+import { SheepLanguageAcceptWeaver } from '../semantics/sheep-language-accept-weaver.js';
 
 /**
  * Declaration of custom services - add your own service classes here.
@@ -9,6 +10,9 @@ import { SheepLanguageValidator, registerValidationChecks } from './sheep-langua
 export type SheepLanguageAddedServices = {
     validation: {
         SheepLanguageValidator: SheepLanguageValidator
+    },
+    visitor: {
+        SheepLanguageAcceptWeaver: SheepLanguageAcceptWeaver
     }
 }
 
@@ -26,6 +30,9 @@ export type SheepLanguageServices = LangiumServices & SheepLanguageAddedServices
 export const SheepLanguageModule: Module<SheepLanguageServices, PartialLangiumServices & SheepLanguageAddedServices> = {
     validation: {
         SheepLanguageValidator: () => new SheepLanguageValidator()
+    },
+    visitor: {
+        SheepLanguageAcceptWeaver: (services) => new SheepLanguageAcceptWeaver(services)
     }
 };
 
@@ -58,6 +65,7 @@ export function createSheepLanguageServices(context: DefaultSharedModuleContext)
         SheepLanguageModule
     );
     shared.ServiceRegistry.register(SheepLanguage);
+    SheepLanguage.visitor.SheepLanguageAcceptWeaver;
     registerValidationChecks(SheepLanguage);
     if (!context.connection) {
         // We don't run inside a language server
