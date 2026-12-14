@@ -52,6 +52,27 @@ describe('Validating', () => {
           expect.stringContaining("Program must contain a main function."),
         );
     });
+
+    test('check duplicate argument names', async () => {
+        document = await parse(`
+            def void f1 (int a, float a) {
+                Clock 90
+            }
+            def void f2 (int a, float b) {
+                Clock 90
+            }
+            def void main () {
+                f1(1, 2.0)
+                f2(1, 2.0)
+            }
+        `);
+
+        expect(
+            checkDocumentValid(document) || document?.diagnostics?.map(diagnosticToString)?.join('\n')
+        ).toEqual(
+            expect.stringContaining("Argument names must be unique ('a').")
+        );
+    });
 });
 
 function checkDocumentValid(document: LangiumDocument): string | undefined {

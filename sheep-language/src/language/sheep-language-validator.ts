@@ -1,5 +1,6 @@
 import type { ValidationAcceptor, ValidationChecks } from "langium";
 import {
+  FunctionDecl,
   Program,
   SheepLanguageAstType,
 } from "./generated/ast.js";
@@ -17,6 +18,7 @@ export function registerValidationChecks(services: SheepLanguageServices) {
       validator.checkContainsMainFunction,
       validator.checkNotSameFunctionName,
     ],
+    FunctionDecl: [validator.checkNotSameArgumentName],
   };
   registry.register(checks, validator);
 }
@@ -52,6 +54,19 @@ export class SheepLanguageValidator {
         });
       }
       functionNames.add(func.name);
+    }
+  }
+
+  checkNotSameArgumentName(func: FunctionDecl, accept: ValidationAcceptor) {
+    const argNames = new Set<string>();
+    for (const arg of func.arguments) {
+      if (argNames.has(arg.name)) {
+        accept("error", `Argument names must be unique ('${arg.name}').`, {
+          node: arg,
+          property: "name",
+        });
+      }
+      argNames.add(arg.name);
     }
   }
 }

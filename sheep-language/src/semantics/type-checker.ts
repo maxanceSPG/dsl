@@ -147,12 +147,6 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
     const previousReturnType = this.currentFunctionReturnType;
     this.currentFunctionReturnType = this.resolveType(node.returnType);
 
-    // TODO : ne sert à rien actuellement mais sera utile si on va vérifier le noms des args
-    for (const arg of node.arguments) {
-      if (typeof arg.accept === "function") {
-        arg.accept(this);
-      }
-    }
     for (const instr of node.instructions) {
       this.visitInstr(instr);
     }
