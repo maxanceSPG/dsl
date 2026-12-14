@@ -380,8 +380,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
           "error",
           `Operator '${op}' expects 'bool', but got '${left}'.`,
           {
-            node,
-            property: "leftExpression",
+            node: node.leftExpression,
           },
         );
       }
@@ -390,8 +389,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
           "error",
           `Operator '${op}' expects 'bool', but got '${right}'.`,
           {
-            node,
-            property: "rightExpression",
+            node: node.rightExpression,
           },
         );
       }
@@ -422,8 +420,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
           "error",
           `Operator '${op}' expects a numeric value ('int' or 'float'), but got '${left}'.`,
           {
-            node,
-            property: "leftExpression",
+            node: node.leftExpression,
           },
         );
       }
@@ -432,8 +429,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
           "error",
           `Operator '${op}' expects a numeric value ('int' or 'float'), but got '${right}'.`,
           {
-            node,
-            property: "rightExpression",
+            node: node.rightExpression,
           },
         );
       }
@@ -446,8 +442,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
           "error",
           `Operator '%' expects 'int', but got '${left}'.`,
           {
-            node,
-            property: "leftExpression",
+            node: node.leftExpression,
           },
         );
       }
@@ -456,8 +451,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
           "error",
           `Operator '%' expects 'int', but got '${right}'.`,
           {
-            node,
-            property: "rightExpression",
+            node: node.rightExpression,
           },
         );
       }
@@ -470,8 +464,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
         "error",
         `Operator '${op}' expects a numeric value ('int' or 'float'), but got '${left}'.`,
         {
-          node,
-          property: "leftExpression",
+          node: node.leftExpression,
         },
       );
     }
@@ -480,8 +473,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
         "error",
         `Operator '${op}' expects a numeric value ('int' or 'float'), but got '${right}'.`,
         {
-          node,
-          property: "rightExpression",
+          node: node.rightExpression,
         },
       );
     }
@@ -608,8 +600,7 @@ export class SheepLanguageTypeChecker extends SheepLanguageValidationVisitor {
         "error",
         `Unit conversion expects a numeric value ('int' or 'float'), but got '${valType}'.`,
         {
-          node,
-          property: "value",
+          node: node.value,
         },
       );
       return undefined;

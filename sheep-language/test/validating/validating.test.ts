@@ -45,10 +45,11 @@ describe('Validating', () => {
         `);
 
         expect(
-            checkDocumentValid(document) || document?.diagnostics?.map(diagnosticToString)?.join('\n')
+          checkDocumentValid(document) ||
+            document?.diagnostics?.map(diagnosticToString)?.join("\n"),
         ).toEqual(
-            // 'expect.stringContaining()' makes our test robust against future additions of further validation rules
-            expect.stringContaining('Program has no main function defined.')
+          // 'expect.stringContaining()' makes our test robust against future additions of further validation rules
+          expect.stringContaining("Program must contain a main function."),
         );
     });
 });
