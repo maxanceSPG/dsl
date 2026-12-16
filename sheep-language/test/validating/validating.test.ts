@@ -74,7 +74,7 @@ describe('Validating', () => {
         );
     });
 
-    test('check duplicate variable declarations in the same block', async () => {
+    test('check duplicate variable declarations across a function and its nested blocks', async () => {
         document = await parse(`
             def void f (int arg) {
                 var int arg = 1
@@ -83,25 +83,71 @@ describe('Validating', () => {
                 if (true) {
                     var int y = 1
                     var int y = 2
+                } else if (false) {
+                    var int arg = 3
                 } else {
                     var int y = 3
                 }
                 loop false {
+                    var int x = 4
                     var int z = 1
                     var int z = 2
                 }
             }
             def void main () {
-                f(1)
+                var int x = 10
+                var int y = 20
+                var int z = 30
+                f(x)
             }
         `);
 
         const messages = (document.diagnostics ?? []).map((d) => d.message);
-        expect(messages).toContain("Variable 'arg' is already declared in this block.");
-        expect(messages).toContain("Variable 'x' is already declared in this block.");
-        expect(messages).toContain("Variable 'y' is already declared in this block.");
-        expect(messages).toContain("Variable 'z' is already declared in this block.");
-        expect(messages).toHaveLength(4);
+        expect(messages.filter((m) => m === "Variable 'arg' is already declared in this function.")).toHaveLength(2);
+        expect(messages.filter((m) => m === "Variable 'x' is already declared in this function.")).toHaveLength(2);
+        expect(messages.filter((m) => m === "Variable 'y' is already declared in this function.")).toHaveLength(2);
+        expect(messages.filter((m) => m === "Variable 'z' is already declared in this function.")).toHaveLength(1);
+        expect(messages).toHaveLength(7);
+    });
+
+    test('check setSpeed cannot be 0 or negative', async () => {
+        document = await parse(`
+            def void main () {
+                setSpeed(0)
+                setSpeed(0.0 in mm)
+                setSpeed(0 in cm)
+                setSpeed((5 - 5) in mm)
+                setSpeed((-10) in mm)
+                setSpeed(200 in mm)
+                var int speed = 0
+                setSpeed(speed in mm)
+            }
+        `);
+
+        const messages = (document.diagnostics ?? []).map((d) => d.message);
+        expect(messages.filter((m) => m === "Speed must be strictly positive (cannot be 0).")).toHaveLength(5);
+        expect(messages).toHaveLength(5);
+    });
+
+    test('check division and modulo by 0', async () => {
+        document = await parse(`
+            def void main () {
+                var int a = 10 / 0
+                var float b = 10.0 / 0.0
+                var int c = 10 / (3 - 3)
+                var int d = 10 % 0
+                var int e = 10 % (2 - 2)
+                var int ok1 = 10 / 2
+                var int ok2 = 10 % 3
+                var int denom = 0
+                var int dyn = 10 / denom
+            }
+        `);
+
+        const messages = (document.diagnostics ?? []).map((d) => d.message);
+        expect(messages.filter((m) => m === "Division by zero.")).toHaveLength(3);
+        expect(messages.filter((m) => m === "Modulo by zero.")).toHaveLength(2);
+        expect(messages).toHaveLength(5);
     });
 });
 
