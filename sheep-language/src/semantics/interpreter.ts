@@ -269,13 +269,20 @@ export class SheepLanguageInterpreter implements SheepLanguageVisitor {
         return Number(left) * Number(right);
       case "/": {
         const denom = Number(right);
+        if (denom === 0) {
+          throw new Error("Division by zero.");
+        }
         const result = Number(left) / denom;
         return this.typeChecker.inferType(node) === "int"
           ? Math.trunc(result)
           : result;
       }
       case "%": {
-        return Number(left) % Number(right);
+        const denom = Number(right);
+        if (denom === 0) {
+          throw new Error("Modulo by zero.");
+        }
+        return Number(left) % denom;
       }
       case "^":
         return Math.pow(Number(left), Number(right));
