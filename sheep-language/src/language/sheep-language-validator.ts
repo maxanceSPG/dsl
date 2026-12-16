@@ -1,12 +1,21 @@
 import type { ValidationAcceptor, ValidationChecks } from "langium";
 import {
+  BinOp,
+  Expression,
   FunctionDecl,
-  If,
   Instruction,
+  isBinOp,
+  isDistanceUnitConversion,
+  isFloatLiteral,
+  isIf,
+  isIntLiteral,
+  isTimeUnitConversion,
+  isUnOp,
   isVarDecl,
+  isWhile,
   Program,
+  SetSpeed,
   SheepLanguageAstType,
-  While,
 } from "./generated/ast.js";
 import type { SheepLanguageServices } from "./sheep-language-module.js";
 
@@ -26,8 +35,8 @@ export function registerValidationChecks(services: SheepLanguageServices) {
       validator.checkNotSameArgumentName,
       validator.checkNotSameVarNameInFunction,
     ],
-    While: [validator.checkNotSameVarNameInWhile],
-    If: [validator.checkNotSameVarNameInIf],
+    SetSpeed: validator.checkSetSpeedNotZero,
+    BinOp: validator.checkNoDivisionByZero,
   };
   registry.register(checks, validator);
 }
@@ -83,34 +92,21 @@ export class SheepLanguageValidator {
     func: FunctionDecl,
     accept: ValidationAcceptor,
   ) {
-    this.checkDuplicateVarDecls(
-      func.instructions,
-      accept,
-      func.arguments.map((a) => a.name),
-    );
-  }
-
-  checkNotSameVarNameInWhile(whileNode: While, accept: ValidationAcceptor) {
-    this.checkDuplicateVarDecls(whileNode.instructions, accept);
-  }
-
-  checkNotSameVarNameInIf(ifNode: If, accept: ValidationAcceptor) {
-    this.checkDuplicateVarDecls(ifNode.thenInstructions, accept);
-    this.checkDuplicateVarDecls(ifNode.elseInstructions, accept);
+    const varNames = new Set<string>(func.arguments.map((a) => a.name));
+    this.checkDuplicateVarDecls(func.instructions, varNames, accept);
   }
 
   private checkDuplicateVarDecls(
     instructions: Instruction[],
+    varNames: Set<string>,
     accept: ValidationAcceptor,
-    initialNames: Iterable<string> = [],
   ) {
-    const varNames = new Set<string>(initialNames);
     for (const instr of instructions) {
       if (isVarDecl(instr)) {
         if (varNames.has(instr.name)) {
           accept(
             "error",
-            `Variable '${instr.name}' is already declared in this block.`,
+            `Variable '${instr.name}' is already declared in this function.`,
             {
               node: instr,
               property: "name",
@@ -118,7 +114,79 @@ export class SheepLanguageValidator {
           );
         }
         varNames.add(instr.name);
+      } else if (isIf(instr)) {
+        this.checkDuplicateVarDecls(instr.thenInstructions, varNames, accept);
+        this.checkDuplicateVarDecls(instr.elseInstructions, varNames, accept);
+      } else if (isWhile(instr)) {
+        this.checkDuplicateVarDecls(instr.instructions, varNames, accept);
       }
     }
+  }
+
+  checkSetSpeedNotZero(setSpeed: SetSpeed, accept: ValidationAcceptor) {
+    const speed = this.evaluateConstantNumber(setSpeed.speed);
+    if (speed !== undefined && speed <= 0) {
+      accept("error", "Speed must be strictly positive (cannot be 0).", {
+        node: setSpeed,
+        property: "speed",
+      });
+    }
+  }
+
+  checkNoDivisionByZero(binOp: BinOp, accept: ValidationAcceptor) {
+    if (binOp.operator !== "/" && binOp.operator !== "%") {
+      return;
+    }
+    const right = this.evaluateConstantNumber(binOp.rightExpression);
+    if (right === 0) {
+      const message =
+        binOp.operator === "/" ? "Division by zero." : "Modulo by zero.";
+      accept("error", message, {
+        node: binOp,
+        property: "rightExpression",
+      });
+    }
+  }
+
+  private evaluateConstantNumber(expr: Expression): number | undefined {
+    if (isIntLiteral(expr) || isFloatLiteral(expr)) {
+      return expr.value;
+    }
+    if (isDistanceUnitConversion(expr)) {
+      const val = this.evaluateConstantNumber(expr.value);
+      return val === undefined ? undefined : expr.unit === "cm" ? val * 10 : val;
+    }
+    if (isTimeUnitConversion(expr)) {
+      const val = this.evaluateConstantNumber(expr.value);
+      return val === undefined ? undefined : expr.unit === "s" ? val * 1000 : val;
+    }
+    if (isUnOp(expr) && expr.operator === "-") {
+      const val = this.evaluateConstantNumber(expr.expression);
+      return val === undefined ? undefined : -val;
+    }
+    if (isBinOp(expr)) {
+      const left = this.evaluateConstantNumber(expr.leftExpression);
+      const right = this.evaluateConstantNumber(expr.rightExpression);
+      if (left === undefined || right === undefined) {
+        return undefined;
+      }
+      switch (expr.operator) {
+        case "+":
+          return left + right;
+        case "-":
+          return left - right;
+        case "*":
+          return left * right;
+        case "/":
+          return right === 0 ? undefined : left / right;
+        case "%":
+          return right === 0 ? undefined : left % right;
+        case "^":
+          return Math.pow(left, right);
+        default:
+          return undefined;
+      }
+    }
+    return undefined;
   }
 }

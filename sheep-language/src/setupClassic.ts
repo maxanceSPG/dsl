@@ -13,7 +13,25 @@ export const setupConfigClassic = (): UserConfig => {
       editorAppConfig: {
         $type: "classic",
         languageId: "sheep-language",
-        code: `// Sheep Language is running in the web!`,
+        code: `def void main() {
+    setSpeed(300 in mm)
+    var int count = 0
+    loop count < 4 {
+        count = count + 1
+        square(30)
+    }
+}
+
+def void square(int side) {
+    Forward side in cm
+    Clock 90
+    Forward side in cm
+    Clock 90
+    Forward side in cm
+    Clock 90
+    Forward side in cm
+    Clock 90
+}`,
         useDiffEditor: false,
         languageExtensionConfig: { id: "langium" },
         languageDef: monarchSyntax,
