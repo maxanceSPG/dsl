@@ -55,12 +55,10 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
   // Helpers (not part of the visitor)
   // ---------------------------------------------------------------------------
 
-  /** Compiles a list of instructions, one per line, indented by one level. */
   private compileBlock(instructions: Instruction[]): string {
     return instructions
       .map((i) => {
         const code: string = i.accept(this);
-        // A FunctionCall is also an Expression, so it does not end with ';' by itself
         return isFunctionCall(i) ? code + ";" : code;
       })
       .map((code) => this.indent(code))
@@ -74,7 +72,6 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
       .join("\n");
   }
 
-  /** 'main' already exists in Arduino, so the user's main function is renamed. */
   private functionName(name: string): string {
     return name === "main" ? "shl_main" : name;
   }
@@ -103,9 +100,7 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
   // ---------------------------------------------------------------------------
 
   visitVarDecl(node: VarDecl): string {
-    // The generated VarDecl type keeps Langium's 'type' (without accept), hence the cast
     const type = (node.type as Type).accept(this);
-    // The initial value is optional in the grammar
     return node.value
       ? `${type} ${node.name} = ${node.value.accept(this)};`
       : `${type} ${node.name};`;
@@ -116,7 +111,6 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
   }
 
   visitReturn(node: Return): string {
-    // The returned value is optional in the grammar ('return' alone in a void function)
     return node.value ? `return ${node.value.accept(this)};` : "return;";
   }
 
@@ -128,7 +122,6 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
     let code = `if (${node.condition.accept(this)}) {\n${this.compileBlock(node.thenInstructions)}\n}`;
     const elses = node.elseInstructions;
     if (elses.length === 1 && isIf(elses[0])) {
-      // 'else if': the nested If is the only instruction of the else branch
       code += ` else ${elses[0].accept(this)}`;
     } else if (elses.length > 0) {
       code += ` else {\n${this.compileBlock(elses)}\n}`;
@@ -162,7 +155,6 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
   }
 
   visitRotate(node: Rotate): string {
-    // Positive angle = clockwise, negative angle = counterclockwise
     return `rotateRobot(${node.degrees.accept(this)});`;
   }
 
@@ -177,8 +169,7 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
   visitBinOp(node: BinOp): string {
     const left = node.leftExpression.accept(this);
     const right = node.rightExpression.accept(this);
-    // '^' is a bitwise XOR in C, not a power
-    if (node.operator === "^") return `pow(${left}, ${right})`;
+
     return `(${left} ${node.operator} ${right})`;
   }
 
@@ -187,7 +178,6 @@ export class SheepLanguageCompiler implements SheepLanguageVisitor {
   }
 
   visitIdentifier(node: Identifier): string {
-    // An Identifier has no name of its own: it references a Variable
     return node.target.ref?.name ?? "";
   }
 
@@ -305,17 +295,32 @@ const HEADER = `#include <PinChangeInt.h>
 #include <MotorWheel.h>
 #include <Omni4WD.h>
 
+// ---- Robot dimensions (TODO: measure them on the robot) ----
+
+#define WHEEL_DIAMETER_MM 35     // diameter of one wheel
+#define TRACK_MM 200             // distance between the centers of the left and right wheels
+#define WHEELBASE_MM 200         // distance between the centers of the front and rear wheels
+
+#define WHEEL_CIRCUMFERENCE_MM ((unsigned int)(PI * WHEEL_DIAMETER_MM))
+#define ROTATION_ARM_MM ((TRACK_MM + WHEELBASE_MM) / 2.0)
+#define WHEEL_MM_PER_DEGREE (ROTATION_ARM_MM * PI / 180.0)
+
+#define ROTATION_CALIBRATION 0.320
+
+#define DISTANCE_CALIBRATION 0.5    // Forward / Backward
+#define LATERAL_CALIBRATION 0.5      // Left / Right
+
 irqISR(irq1, isr1);
-MotorWheel wheel1(3, 2, 4, 5, &irq1);
+MotorWheel wheel1(3, 2, 4, 5, &irq1, REDUCTION_RATIO, WHEEL_CIRCUMFERENCE_MM);
 
 irqISR(irq2, isr2);
-MotorWheel wheel2(11, 12, 14, 15, &irq2);
+MotorWheel wheel2(11, 12, 14, 15, &irq2, REDUCTION_RATIO, WHEEL_CIRCUMFERENCE_MM);
 
 irqISR(irq3, isr3);
-MotorWheel wheel3(9, 8, 16, 17, &irq3);
+MotorWheel wheel3(9, 8, 16, 17, &irq3, REDUCTION_RATIO, WHEEL_CIRCUMFERENCE_MM);
 
 irqISR(irq4, isr4);
-MotorWheel wheel4(10, 7, 18, 19, &irq4);
+MotorWheel wheel4(10, 7, 18, 19, &irq4, REDUCTION_RATIO, WHEEL_CIRCUMFERENCE_MM);
 
 Omni4WD Omni(&wheel1, &wheel2, &wheel3, &wheel4);
 
@@ -327,9 +332,7 @@ Omni4WD Omni(&wheel1, &wheel2, &wheel3, &wheel4);
 #define DIR_RIGHT    3
 
 #define RAMP_MS 200          // acceleration / deceleration time
-#define MM_PER_DEGREE 2.0    // TODO: calibrate on the robot (wheel travel for 1 degree of rotation)
 
-// TODO: check the pins of the ultrasonic sensor with your teacher
 #define TRIG_PIN 13
 #define ECHO_PIN 6
 
@@ -350,7 +353,9 @@ void moveRobot(int dir, float mm) {
     case DIR_RIGHT:    Omni.setCarRight(); break;
   }
   Omni.setCarSpeedMMPS(shl_speed, RAMP_MS);
-  Omni.delayMS(mm * 1000.0 / shl_speed);
+  float calibration = (dir == DIR_LEFT || dir == DIR_RIGHT) ? LATERAL_CALIBRATION : DISTANCE_CALIBRATION;
+  long t = mm * calibration * 1000.0 / shl_speed - RAMP_MS;
+  Omni.delayMS(t > 0 ? t : 0);
   Omni.setCarSlow2Stop(RAMP_MS);
 }
 
@@ -358,20 +363,12 @@ void rotateRobot(float degrees) {
   if (degrees >= 0) Omni.setCarRotateRight();
   else Omni.setCarRotateLeft();
   Omni.setCarSpeedMMPS(shl_speed, RAMP_MS);
-  Omni.delayMS(fabs(degrees) * MM_PER_DEGREE * 1000.0 / shl_speed);
+  float wheelSpeed = shl_speed * sqrt(2);
+  long t = fabs(degrees) * WHEEL_MM_PER_DEGREE * ROTATION_CALIBRATION * 1000.0 / wheelSpeed - RAMP_MS;
+  Omni.delayMS(t > 0 ? t : 0);
   Omni.setCarSlow2Stop(RAMP_MS);
 }
-
-// Distance to the nearest obstacle, in mm
-float getDistance() {
-  digitalWrite(TRIG_PIN, LOW);
-  delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
-  unsigned long duration = pulseIn(ECHO_PIN, HIGH, 30000);
-  return duration * 0.343 / 2;
-}`;
+`;
 
 const SETUP_AND_LOOP = `void setup() {
   TCCR1B = TCCR1B & 0xf8 | 0x01; // Pin9,Pin10 PWM 31250Hz
@@ -380,8 +377,11 @@ const SETUP_AND_LOOP = `void setup() {
 
   pinMode(TRIG_PIN, OUTPUT);
   pinMode(ECHO_PIN, INPUT);
+
+  shl_main();
+  Omni.setCarStop(); 
 }
 
 void loop() {
-  shl_main();
+  Omni.PIDRegulate();
 }`;

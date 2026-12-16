@@ -1,0 +1,9 @@
+def void main() {
+    var int count = 30
+
+    loop count > 0 {
+        Forward count in cm
+        Clock 90
+        count = count - 5
+    }
+}
